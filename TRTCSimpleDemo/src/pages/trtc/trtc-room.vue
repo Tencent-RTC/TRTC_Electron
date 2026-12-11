@@ -677,9 +677,9 @@ export default {
         TRTCVideoPixelFormat,
         TRTCVideoBufferType
       );
-      trtcCloud.initPluginManager({
-        pixelFormat: TRTCVideoPixelFormat.TRTCVideoPixelFormat_BGRA32,
-        bufferType: TRTCVideoBufferType.TRTCVideoBufferType_Buffer,
+      trtcCloud.setPluginParams(TRTCPluginType.TRTCPluginTypeVideoProcess, {
+        pixelFormat: TRTCVideoPixelFormat.TRTCVideoPixelFormat_I420,
+        enable: true,
       });
       trtcCloud.setPluginCallback((pluginId, errorCode, msg) => {
         console.log(
@@ -690,7 +690,10 @@ export default {
 
     closePluginManager() {
       logger.log("closePluginManager");
-      trtcCloud.destroyPluginManager();
+      trtcCloud.setPluginParams(TRTCPluginType.TRTCPluginTypeVideoProcess, {
+        pixelFormat: TRTCVideoPixelFormat.TRTCVideoPixelFormat_I420,
+        enable: false,
+      });
     },
   },
 
@@ -836,10 +839,10 @@ export default {
 
 #beauty-setting-panel {
   position: fixed;
-  width: 70%;
+  width: 100%;
   height: 20rem;
   bottom: 3rem;
-  left: 15%;
+  left: 0;
 }
 
 .btn-link:focus {

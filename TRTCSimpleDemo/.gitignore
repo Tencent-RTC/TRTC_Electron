@@ -11,3 +11,5 @@ out/
 *.bmp
 *.videoframe
 *.log
+# 机密凭证文件，禁止提交（.env 是可入库的空值模板）
+.env.local

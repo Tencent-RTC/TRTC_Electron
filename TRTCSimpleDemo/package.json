@@ -1,7 +1,7 @@
 {
   "name": "trtc-electron-simple-demo",
   "productName": "trtcElectronSimpleExternal",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "private": true,
   "main": "main.electron.js",
   "author": {
@@ -9,9 +9,12 @@
     "email": "zackshi@tencent.com",
     "url": "https://www.tencentcloud.com/products/trtc"
   },
-  "homepage": "https://github.com/LiteAVSDK/TRTC_Electron/tree/main/TRTCSimpleDemo",
+  "homepage": "https://github.com/Tencent-RTC/TRTC_Electron/tree/main/TRTCSimpleDemo",
+  "repository": {
+    "url": "https://github.com/Tencent-RTC/TRTC_Electron"
+  },
   "scripts": {
-    "postinstall": "node build-tools/postinstall.js",
+    "postinstall": "node build-tools/codesign-dev.js",
     "serve": "vue-cli-service serve",
     "lint": "vue-cli-service lint",
     "watch": "vue-cli-service build --watch",
@@ -19,7 +22,6 @@
     "build:win": "vue-cli-service build --target_platform=win32",
     "build:linux": "vue-cli-service build --target_platform=linux",
     "start": "concurrently \"npm run serve\" \"npm run electron \"",
-    "prestart": "node ./build-tools/prestart.js",
     "start:linux": "export  LD_LIBRARY_PATH=./node_modules/trtc-electron-sdk/build/Release:$LD_LIBRARY_PATH && sudo  ldconfig && npm run start",
     "electron": "electron .",
     "compile:mac": "electron-builder --mac",
@@ -167,8 +169,8 @@
     "axios": "^0.21.1",
     "bootstrap-icons": "^1.0.0-alpha3",
     "core-js": "^3.6.4",
-    "trtc-electron-plugin-xmagic": "^1.0.0-beta.0",
-    "trtc-electron-sdk": "^12.5.705-beta.0",
+    "trtc-electron-plugin-xmagic": "^2.0.0-beta.3",
+    "trtc-electron-sdk": "^13.6.803-alpha.0",
     "vue": "^2.6.11",
     "vue-router": "^3.1.6"
   },
@@ -182,8 +184,8 @@
     "bootstrap-vue": "^2.12.0",
     "concurrently": "^5.2.0",
     "copy-webpack-plugin": "^5.1.1",
-    "electron": "^25.9.8",
-    "electron-builder": "^23.3.3",
+    "electron": "^24.8.8",
+    "electron-builder": "^24.13.3",
     "electron-devtools-installer": "^3.2.0",
     "electron-node-loader": "^1.2.0",
     "eslint": "^6.8.0",
@@ -210,5 +212,8 @@
   "browserslist": [
     "> 1%",
     "last 2 versions"
-  ]
+  ],
+  "engines": {
+    "node": ">=16 <17"
+  }
 }

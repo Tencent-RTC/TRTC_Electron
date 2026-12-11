@@ -175,6 +175,38 @@
             </li>
           </ul>
         </div>
+        <!-- 美颜模板 -->
+        <div v-show="activeName === beautyEffectConstants.beautyTemplate.label" class="tui-tab-panel">
+          <ul class="tui-beauty-property-list">
+            <li
+              v-for="(item) in beautyEffectConstants.beautyTemplate.details"
+              :key="item.labelKey || item.label"
+              class="tui-beauty-property-item"
+              :class="{'is-active': item.isSelected}"
+              :title="item.label"
+              @click="handleTemplateClick(item)"
+            >
+              <img :src="item.icon" alt="" class="tui-beauty-property-image"/>
+              <div class="tui-beauty-label">{{ item.label }}</div>
+            </li>
+          </ul>
+        </div>
+        <!-- 轻美妆 -->
+        <div v-show="activeName === beautyEffectConstants.lightMakeup.label" class="tui-tab-panel">
+          <ul class="tui-beauty-property-list">
+            <li
+              v-for="(item) in beautyEffectConstants.lightMakeup.details"
+              :key="item.labelKey || item.label"
+              class="tui-beauty-property-item"
+              :class="{'is-active': item.isSelected}"
+              :title="item.label"
+              @click="handleLightMakeupClick(item)"
+            >
+              <img :src="item.icon" alt="" class="tui-beauty-property-image"/>
+              <div class="tui-beauty-label">{{ item.label }}</div>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -182,12 +214,17 @@
 <script>
 import { customEffectConstant, TRTCXmagicEffectCategory, TRTCXmagicFactory } from '../constant/beauty';
 
+// 轻美妆选中时的默认生效强度（内置条目 effValue 初始为 0，直接下发无效果）
+const DEFAULT_LIGHT_MAKEUP_STRENGTH = 50;
+
 export default {
   data() {
     return {
       activeName: "",
       beautyEffectConstants: {},
       currentBeautyProperty: {},
+      // 当前已应用的美颜模板 effects（点击"原图"时用于反向清除）
+      appliedTemplateEffects: [],
     };
   },
   props: {
@@ -361,6 +398,78 @@ export default {
           option.isSelected = true;
         }
       });
+    },
+    handleTemplateClick(item) {
+      console.log('handleTemplateClick', item);
+
+      // 模板 details 初始不含 isSelected，需用 $set 保证 Vue 2 响应式
+      this.beautyEffectConstants.beautyTemplate.details.forEach(option => {
+        this.$set(option, 'isSelected', option === item);
+      });
+
+      const effects = Array.isArray(item.effects) ? item.effects : [];
+      if (effects.length === 0) {
+        // "原图"：无 effects，反向清除上一次应用的模板效果
+        this.currentBeautyProperty = {};
+        if (this.appliedTemplateEffects.length) {
+          const clearProperties = this.appliedTemplateEffects.map(e => {
+            const prop = {
+              category: TRTCXmagicEffectCategory.Beauty,
+              effKey: e.effKey,
+              effValue: 0,
+            };
+            if (e.resPath) {
+              prop.resPath = e.resPath;
+            }
+            return prop;
+          });
+          this.appliedTemplateEffects = [];
+          this.$emit('on-change', clearProperties);
+        }
+        return;
+      }
+
+      // 插件的 buildEffectProperty 已支持把模板 effects 展开为多条美颜属性
+      this.currentBeautyProperty = {};
+      this.appliedTemplateEffects = effects;
+      const effectProperties = TRTCXmagicFactory.buildEffectProperty(item);
+      if (effectProperties?.length) {
+        console.log('handleTemplateClick effect property:', effectProperties);
+        this.$emit('on-change', effectProperties);
+      }
+    },
+    handleLightMakeupClick(item) {
+      console.log('handleLightMakeupClick', item);
+      const isNone = String(item.effKey) === 'None';
+
+      this.beautyEffectConstants.lightMakeup.details.forEach(option => {
+        this.$set(option, 'isSelected', isNone ? String(option.effKey) === 'None' : option === item);
+      });
+
+      if (isNone) {
+        // 轻美妆由 native 层展开为组合妆（lut + 单点美妆分量），内置"无"条目
+        // 走不到该通道：显式下发空 resPath 清除，并清除残留的 lut 分量。
+        this.currentBeautyProperty = {};
+        this.$emit('on-change', [
+          { category: TRTCXmagicEffectCategory.Makeup, effKey: 'light.makeup', effValue: 0, resPath: '' },
+          { category: TRTCXmagicEffectCategory.Lut, effKey: 'lut', effValue: 0, resPath: '' },
+        ]);
+        return;
+      }
+
+      // 选中即以默认强度生效，后续可通过顶部滑杆调节
+      this.currentBeautyProperty = Object.assign({}, item, { effValue: item.effValue || DEFAULT_LIGHT_MAKEUP_STRENGTH });
+      const effectProperties = TRTCXmagicFactory.buildMakeupEffectProperty(this.currentBeautyProperty);
+      if (effectProperties?.length) {
+        // 支持滤镜分量的预设额外携带独立的 lut 强度（makeupLutStrength）
+        if (item.extraInfo && item.extraInfo.markupLutSupport === true) {
+          effectProperties.forEach(p => {
+            p.makeupLutStrength = DEFAULT_LIGHT_MAKEUP_STRENGTH;
+          });
+        }
+        console.log('handleLightMakeupClick effect property:', effectProperties);
+        this.$emit('on-change', effectProperties);
+      }
     }
   },
   beforeCreate() {},
